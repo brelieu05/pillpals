@@ -11,21 +11,18 @@ import json
 
 app = FastAPI()
 
-# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, replace with specific origins
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Database file path - use absolute path based on this file's location
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "history.db")
 
 def init_db():
-    """Initialize the database and create/update the history and alarms tables if they don't exist"""
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
@@ -46,7 +43,6 @@ def init_db():
         )
     ''')
 
-    # Backfill missing columns for existing DBs (adds times column if missing)
     cursor.execute("PRAGMA table_info(alarms)")
     columns = [row[1] for row in cursor.fetchall()]
     if "times" not in columns:
@@ -55,11 +51,9 @@ def init_db():
     conn.commit()
     conn.close()
 
-# Initialize database on startup
 init_db()
 
 def get_pst_time():
-    """Helper function to get current PST time"""
     pst_timezone = pytz.timezone('US/Pacific')
     now = datetime.now(pytz.utc).astimezone(pst_timezone)
     return {
@@ -75,9 +69,7 @@ def read_root():
 
 @app.post("/history")
 def add_history():
-    """Add a new history entry with current time"""
     try:
-        # Ensure database exists and is initialized
         init_db()
         time_data = get_pst_time()
         conn = sqlite3.connect(DB_PATH)
@@ -97,9 +89,7 @@ def add_history():
 
 @app.get("/history")
 def get_history():
-    """Get all history entries"""
     try:
-        # Ensure database exists and is initialized
         init_db()
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
@@ -120,7 +110,6 @@ class AlarmRequest(BaseModel):
 
 @app.post("/alarm")
 def set_alarm(alarm: AlarmRequest):
-    """Save alarm settings to database (supports multiple times per day)"""
     try:
         init_db()
         pst_timezone = pytz.timezone('US/Pacific')
@@ -129,14 +118,11 @@ def set_alarm(alarm: AlarmRequest):
         conn = sqlite3.connect(DB_PATH)
         cursor = conn.cursor()
         
-        # Delete existing alarms (only keep the most recent one)
         cursor.execute('DELETE FROM alarms')
         
-        # Normalize payload: allow legacy single time or new times array
         normalized_times = alarm.times if alarm.times is not None else ([alarm.time] if alarm.time else [])
         legacy_time_value = alarm.time if alarm.time else (normalized_times[0] if normalized_times else "")
         
-        # Insert new alarm with multiple times
         cursor.execute('''
             INSERT INTO alarms (days, times, time, created_at)
             VALUES (?, ?, ?, ?)
@@ -153,7 +139,6 @@ def set_alarm(alarm: AlarmRequest):
 
 @app.get("/alarm")
 def get_alarm():
-    """Get the current alarm settings (supports multiple times)"""
     try:
         init_db()
         conn = sqlite3.connect(DB_PATH)
@@ -163,7 +148,6 @@ def get_alarm():
         conn.close()
         
         if row:
-            # Support legacy single-time records if times is null
             times_value = row[1]
             if times_value:
                 times = json.loads(times_value)

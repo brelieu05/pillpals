@@ -40,7 +40,6 @@ function SetAlarm() {
   const [loadingAlarm, setLoadingAlarm] = useState(true)
   const toast = useToast()
 
-  // Load saved alarm settings on component mount
   useEffect(() => {
     const fetchAlarm = async () => {
       try {
@@ -57,7 +56,6 @@ function SetAlarm() {
         }
       } catch (error) {
         console.error('Error fetching alarm:', error)
-        // Silently fail - user can set a new alarm
       } finally {
         setLoadingAlarm(false)
       }
@@ -65,37 +63,6 @@ function SetAlarm() {
 
     fetchAlarm()
   }, [])
-
-  // // Example: Fetch data from ESP32 on component mount
-  // useEffect(() => {
-  //   fetchESP32Data()
-  // }, [])
-
-  // const fetchESP32Data = async () => {
-  //   setLoading(true)
-  //   try {
-  //     // Make GET request to ESP32 (empty string means root endpoint)
-  //     const data = await getFromESP32('')
-  //     setEsp32Data(data)
-  //     toast({
-  //       title: 'Data fetched successfully',
-  //       description: 'Received data from ESP32',
-  //       status: 'success',
-  //       duration: 2000,
-  //       isClosable: true,
-  //     })
-  //   } catch (error) {
-  //     toast({
-  //       title: 'Error fetching data',
-  //       description: error.message || 'Failed to connect to ESP32',
-  //       status: 'error',
-  //       duration: 3000,
-  //       isClosable: true,
-  //     })
-  //   } finally {
-  //     setLoading(false)
-  //   }
-  // }
 
   const toggleDay = (day) => {
     setSelectedDays((prev) =>
@@ -173,7 +140,6 @@ function SetAlarm() {
       .join(', ')
 
     try {
-      // Save alarm to backend
       console.log({
         days: selectedDays,
         times: times
@@ -202,7 +168,6 @@ function SetAlarm() {
       return
     }
 
-    // Reset form
     setSelectedDays([])
     setTimes([])
     setTimeInput('')
@@ -248,22 +213,6 @@ function SetAlarm() {
             <Text color="gray.600" fontSize="lg">
               Set your medication reminder
             </Text>
-            {/* <HStack spacing={4} mt={4}>
-              <Button
-                onClick={fetchESP32Data}
-                isLoading={loading}
-                size="sm"
-                colorScheme="blue"
-                variant="outline"
-              >
-                Fetch ESP32 Data
-              </Button>
-              {esp32Data && (
-                <Text fontSize="sm" color="gray.500">
-                  Last fetched: {JSON.stringify(esp32Data).substring(0, 50)}...
-                </Text>
-              )}
-            </HStack> */}
           </VStack>
 
           {!showTimePicker ? (

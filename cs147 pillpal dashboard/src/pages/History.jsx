@@ -17,22 +17,14 @@ function History() {
   const [streak, setStreak] = useState(0)
   const [loading, setLoading] = useState(true)
 
-  // Fetch history from backend
   const fetchHistory = async () => {
     try {
       const response = await axios.get(`${API_BASE_URL}/history`)
-      // Convert backend format {Time, Date} to timestamp strings
       const timestamps = response.data.map((entry) => {
-        // Combine Time (YYYY-MM-DD) and Date (HH:MM:SS) to create a timestamp
-        // Backend stores in PST, so we create a date string and parse it
         const dateTimeString = `${entry.Time}T${entry.Date}`
-        // Create a date object - JavaScript will interpret this as local time
-        // We need to treat it as PST, so we'll create it as UTC and adjust
         const [year, month, day] = entry.Time.split('-').map(Number)
         const [hour, minute, second] = entry.Date.split(':').map(Number)
-        // Create date in PST (UTC-8) - add 8 hours to get UTC equivalent
         const pstDate = new Date(year, month - 1, day, hour, minute, second || 0)
-        // PST is UTC-8, so subtract 8 hours to get the actual UTC time
         const utcDate = new Date(pstDate.getTime())
         return utcDate.toISOString()
       })
@@ -48,22 +40,17 @@ function History() {
   }
 
   useEffect(() => {
-    // Initial fetch
     fetchHistory()
 
-    // Set up polling to check for new history entries every 3 seconds
-    // This will automatically update when an external server posts new data
     const intervalId = setInterval(() => {
       fetchHistory()
-    }, 3000) // Poll every 3 seconds
+    }, 3000)
 
-    // Also refetch when window gains focus (user switches back to tab)
     const handleFocus = () => {
       fetchHistory()
     }
     window.addEventListener('focus', handleFocus)
 
-    // Refetch when page becomes visible (user switches back to tab)
     const handleVisibilityChange = () => {
       if (!document.hidden) {
         fetchHistory()
@@ -71,7 +58,6 @@ function History() {
     }
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
-    // Cleanup on unmount
     return () => {
       clearInterval(intervalId)
       window.removeEventListener('focus', handleFocus)
@@ -82,14 +68,12 @@ function History() {
   const calculateStreak = (timestamps) => {
     if (timestamps.length === 0) return 0
 
-    // Sort timestamps by date (newest first)
     const sorted = [...timestamps].sort((a, b) => new Date(b) - new Date(a))
     
     let currentStreak = 0
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    // Check if there's a timestamp today
     const todayTimestamp = sorted.find((ts) => {
       const tsDate = new Date(ts)
       tsDate.setHours(0, 0, 0, 0)
@@ -97,7 +81,6 @@ function History() {
     })
 
     if (!todayTimestamp) {
-      // If no timestamp today, check if there's one yesterday
       const yesterday = new Date(today)
       yesterday.setDate(yesterday.getDate() - 1)
       
@@ -110,14 +93,12 @@ function History() {
       if (!yesterdayTimestamp) {
         return 0
       }
-      // Start counting from yesterday
       currentStreak = 1
       today.setDate(today.getDate() - 1)
     } else {
       currentStreak = 1
     }
 
-    // Count consecutive days
     let checkDate = new Date(today)
     checkDate.setDate(checkDate.getDate() - 1)
 
@@ -171,7 +152,6 @@ function History() {
     return { dateStr, timeStr, fullDate: date }
   }
 
-  // Sort history by date (newest first)
   const sortedHistory = [...history].sort((a, b) => new Date(b) - new Date(a))
 
   return (
@@ -182,7 +162,6 @@ function History() {
     >
       <Container maxW="container.md" pt={8}>
         <VStack spacing={6} align="stretch">
-          {/* Streak Counter */}
           <HStack spacing={3} align="center">
             <Text fontSize="3xl">🔥</Text>
             <Text fontSize="2xl" fontWeight="bold" color="gray.700">
@@ -194,7 +173,6 @@ function History() {
             History
           </Heading>
 
-          {/* History List */}
           <VStack
             spacing={4}
             align="stretch"
